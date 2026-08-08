@@ -194,6 +194,8 @@ export const AuthScreen: React.FC = () => {
         setTimeout(() => {
           loginAsDemo('google.user@solarix.com', 'Google Admin (Demo)');
         }, 1000);
+      } else if (err.code === 'auth/unauthorized-domain' || err.message?.includes('unauthorized-domain')) {
+        setErrorMsg('This domain is not authorized in Firebase Console (Authentication > Settings > Authorized Domains). Adding Netlify domain to Firebase authorized domains is required.');
       } else if (err.code !== 'auth/popup-closed-by-user') {
         setErrorMsg(err.message || 'Google Sign-In failed. Please try again.');
       }

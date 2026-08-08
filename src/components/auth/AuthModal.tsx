@@ -103,6 +103,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
           loginAsDemo('google.user@solarix.com', 'Google Admin (Demo)');
           onClose();
         }, 1000);
+      } else if (err.code === 'auth/unauthorized-domain' || err.message?.includes('unauthorized-domain')) {
+        setErrorMsg('Domain not authorized in Firebase. Please add your Netlify domain in Firebase Console under Authentication > Settings > Authorized Domains.');
       } else {
         setErrorMsg(err.message || 'Google Sign-In failed. Please try again.');
       }
