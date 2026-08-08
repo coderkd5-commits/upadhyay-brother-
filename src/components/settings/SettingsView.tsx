@@ -14,6 +14,7 @@ import {
   Check,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { initialCompanySettings } from '../../data/mockData';
 import { ThemeAccent, ThemeStyle } from '../../types';
 
 export const SettingsView: React.FC = () => {
@@ -36,6 +37,13 @@ export const SettingsView: React.FC = () => {
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     updateCompanySettings(formState);
+    setSavedSuccess(true);
+    setTimeout(() => setSavedSuccess(false), 3000);
+  };
+
+  const handleResetToDefault = () => {
+    setFormState({ ...initialCompanySettings });
+    updateCompanySettings(initialCompanySettings);
     setSavedSuccess(true);
     setTimeout(() => setSavedSuccess(false), 3000);
   };
@@ -98,12 +106,22 @@ export const SettingsView: React.FC = () => {
           </p>
         </div>
 
-        {savedSuccess && (
-          <div className="px-4 py-2 rounded-xl bg-emerald-500/10 text-emerald-500 font-bold text-xs flex items-center gap-2 border border-emerald-500/20">
-            <Check className="w-4 h-4" />
-            <span>Settings Saved Successfully!</span>
-          </div>
-        )}
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleResetToDefault}
+            className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs transition border border-slate-200 dark:border-slate-700"
+          >
+            Reset to Upadhyay Brother Profile
+          </button>
+
+          {savedSuccess && (
+            <div className="px-4 py-2 rounded-xl bg-emerald-500/10 text-emerald-500 font-bold text-xs flex items-center gap-2 border border-emerald-500/20">
+              <Check className="w-4 h-4" />
+              <span>Saved!</span>
+            </div>
+          )}
+        </div>
       </div>
 
       <form onSubmit={handleSave} className="space-y-6 text-xs">
@@ -345,12 +363,12 @@ export const SettingsView: React.FC = () => {
                 <span className="text-[10px] text-slate-400">Replaces Generic Sign</span>
               </div>
 
-              <div className="w-full h-28 bg-white dark:bg-slate-900 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 flex items-center justify-center p-2 overflow-hidden relative">
+              <div className="w-full h-32 bg-white dark:bg-slate-900 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 flex items-center justify-center p-2 overflow-hidden relative">
                 {formState.signatureUrl ? (
                   <img
                     src={formState.signatureUrl}
                     alt="Digital Signature Preview"
-                    className="max-h-20 max-w-full object-contain filter dark:invert"
+                    className="max-h-28 max-w-full object-contain filter contrast-125 dark:invert"
                   />
                 ) : (
                   <span className="text-slate-400 text-xs italic">No digital sign image set</span>

@@ -320,16 +320,16 @@ export const PrintModal: React.FC = () => {
                 </div>
 
                 {/* Digital Signature & Signatory Designation */}
-                <div className="text-center min-w-[200px]">
-                  <div className="h-14 border-b border-slate-400 mb-1 flex items-end justify-center pb-1">
+                <div className="text-center min-w-[220px]">
+                  <div className="h-20 border-b border-slate-400 mb-1 flex items-end justify-center pb-1">
                     {companySettings.signatureUrl ? (
                       <img
                         src={companySettings.signatureUrl}
                         alt="Digital Signature"
-                        className="max-h-12 max-w-[180px] object-contain"
+                        className="max-h-20 max-w-[240px] h-full object-contain filter contrast-125"
                       />
                     ) : (
-                      <span className="font-serif italic text-sm text-slate-800 font-bold">
+                      <span className="font-serif italic text-base text-slate-800 font-bold">
                         {companySettings.companyName.split(' ')[0]} Sign
                       </span>
                     )}
@@ -337,7 +337,7 @@ export const PrintModal: React.FC = () => {
                   <p className="text-xs font-bold text-slate-900">
                     {companySettings.authorizedSignatoryName || 'Authorized Signatory'}
                   </p>
-                  <p className="text-[10px] font-semibold text-blue-600">For {companySettings.companyName}</p>
+                  <p className="text-[10px] font-semibold text-amber-600">For {companySettings.companyName}</p>
                 </div>
               </div>
             </div>
@@ -355,8 +355,8 @@ export const PrintModal: React.FC = () => {
                       ☀️
                     </div>
                     <div>
-                      <h3 className="font-extrabold text-sm text-blue-400 tracking-wide uppercase">
-                        Solarix Solar Member Card
+                      <h3 className="font-extrabold text-sm text-amber-400 tracking-wide uppercase truncate max-w-[200px]">
+                        {companySettings.companyName} Member Card
                       </h3>
                       <p className="text-[10px] text-slate-400">EPC Enterprise System</p>
                     </div>
@@ -482,17 +482,18 @@ export const PrintModal: React.FC = () => {
 
               {/* Signature */}
               <div className="flex justify-end pt-6">
-                <div className="text-center min-w-[200px]">
-                  <div className="h-12 border-b border-slate-400 mb-1 flex items-end justify-center pb-1">
+                <div className="text-center min-w-[220px]">
+                  <div className="h-20 border-b border-slate-400 mb-1 flex items-end justify-center pb-1">
                     {companySettings.signatureUrl ? (
-                      <img src={companySettings.signatureUrl} alt="Sign" className="max-h-10 object-contain" />
+                      <img src={companySettings.signatureUrl} alt="Sign" className="max-h-20 max-w-[240px] h-full object-contain filter contrast-125" />
                     ) : (
-                      <span className="font-serif italic text-xs text-slate-700">Authorized Signatory</span>
+                      <span className="font-serif italic text-base text-slate-700">Authorized Signatory</span>
                     )}
                   </div>
                   <p className="text-xs font-bold text-slate-900">
                     {companySettings.authorizedSignatoryName || 'Authorized Signatory'}
                   </p>
+                  <p className="text-[10px] font-semibold text-amber-600">For {companySettings.companyName}</p>
                 </div>
               </div>
             </div>
@@ -531,13 +532,14 @@ export const PrintModal: React.FC = () => {
 
               <div className="flex justify-between items-end pt-6">
                 <div className="text-[10px] text-slate-400">Computer Generated Receipt</div>
-                <div className="text-center text-xs">
-                  <div className="h-10 border-b border-slate-400 mb-1 flex items-end justify-center">
+                <div className="text-center text-xs min-w-[180px]">
+                  <div className="h-16 border-b border-slate-400 mb-1 flex items-end justify-center pb-1">
                     {companySettings.signatureUrl && (
-                      <img src={companySettings.signatureUrl} alt="Sign" className="max-h-8 object-contain" />
+                      <img src={companySettings.signatureUrl} alt="Sign" className="max-h-16 max-w-[200px] h-full object-contain filter contrast-125" />
                     )}
                   </div>
-                  <span>{companySettings.authorizedSignatoryName || 'Authorized Stamp'}</span>
+                  <span className="font-bold text-slate-900 block">{companySettings.authorizedSignatoryName || 'Authorized Stamp'}</span>
+                  <span className="text-[10px] font-semibold text-amber-600 block">For {companySettings.companyName}</span>
                 </div>
               </div>
             </div>

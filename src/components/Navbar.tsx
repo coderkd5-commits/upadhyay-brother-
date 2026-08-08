@@ -13,7 +13,8 @@ import {
   ChevronDown,
   CloudCheck,
   User as UserIcon,
-  LogIn
+  LogIn,
+  LogOut
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { UserRole } from '../types';
@@ -26,6 +27,7 @@ export const Navbar: React.FC<NavbarProps> = ({ sidebarCollapsed }) => {
   const {
     activeTab,
     setActiveTab,
+    companySettings,
     userRole,
     setUserRole,
     notifications,
@@ -36,6 +38,7 @@ export const Navbar: React.FC<NavbarProps> = ({ sidebarCollapsed }) => {
     isDarkMode,
     toggleDarkMode,
     user,
+    logout,
     setAuthModalOpen,
     isCloudSynced
   } = useApp();
@@ -43,6 +46,7 @@ export const Navbar: React.FC<NavbarProps> = ({ sidebarCollapsed }) => {
   const [notifOpen, setNotifOpen] = useState(false);
   const [roleDropdownOpen, setRoleDropdownOpen] = useState(false);
   const [quickActionOpen, setQuickActionOpen] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
 
   const unreadCount = notifications.filter((n) => !n.read).length;
 
@@ -81,7 +85,7 @@ export const Navbar: React.FC<NavbarProps> = ({ sidebarCollapsed }) => {
             )}
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">
-            Solarix Energy EPC Management System
+            {companySettings.companyName} EPC Management System
           </p>
         </div>
 
@@ -277,32 +281,89 @@ export const Navbar: React.FC<NavbarProps> = ({ sidebarCollapsed }) => {
           )}
         </div>
 
-        {/* LOGIN / GOOGLE AUTH BUTTON (Requirement 1) */}
-        <button
-          onClick={() => setAuthModalOpen(true)}
-          className="flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold transition border border-slate-200/80 dark:border-slate-700"
-          title="Manage Account & Online Storage"
-        >
-          {user ? (
-            <>
-              <div className="w-6 h-6 rounded-lg bg-blue-600 text-white flex items-center justify-center font-bold text-xs overflow-hidden">
-                {user.photoURL ? (
-                  <img src={user.photoURL} alt="User" className="w-full h-full object-cover" />
-                ) : (
-                  (user.displayName || user.email || 'U')[0].toUpperCase()
-                )}
+        {/* USER PROFILE & LOGOUT DROPDOWN */}
+        <div className="relative">
+          <button
+            onClick={() => setUserMenuOpen(!userMenuOpen)}
+            className="flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold transition border border-slate-200/80 dark:border-slate-700"
+            title="User Account Menu"
+          >
+            <div className="w-6 h-6 rounded-lg bg-blue-600 text-white flex items-center justify-center font-bold text-xs overflow-hidden shrink-0">
+              {user?.photoURL ? (
+                <img src={user.photoURL} alt="User" className="w-full h-full object-cover" />
+              ) : (
+                (user?.displayName || user?.email || 'U')[0].toUpperCase()
+              )}
+            </div>
+            <span className="max-w-[110px] truncate hidden md:inline">
+              {user?.displayName || user?.email?.split('@')[0]}
+            </span>
+            <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+          </button>
+
+          {userMenuOpen && (
+            <div className="absolute right-0 mt-2 w-64 bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 p-3 z-50 animate-in fade-in slide-in-from-top-2 space-y-3">
+              {/* User Details Header */}
+              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700 flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-sm overflow-hidden shrink-0">
+                  {user?.photoURL ? (
+                    <img src={user.photoURL} alt="User" className="w-full h-full object-cover" />
+                  ) : (
+                    (user?.displayName || user?.email || 'U')[0].toUpperCase()
+                  )}
+                </div>
+                <div className="truncate">
+                  <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                    {user?.displayName || 'Solar Enterprise User'}
+                  </p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">{user?.email}</p>
+                </div>
               </div>
-              <span className="max-w-[100px] truncate hidden md:inline">
-                {user.displayName || user.email?.split('@')[0]}
-              </span>
-            </>
-          ) : (
-            <>
-              <LogIn className="w-4 h-4 text-blue-600" />
-              <span>Sign In / Up</span>
-            </>
+
+              <div className="space-y-1">
+                <div className="px-2 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                  Session & Role
+                </div>
+                <div className="px-2.5 py-1.5 text-xs text-slate-600 dark:text-slate-300 flex items-center justify-between">
+                  <span>Role:</span>
+                  <span className="font-bold text-blue-600 dark:text-blue-400">{userRole}</span>
+                </div>
+                <div className="px-2.5 py-1.5 text-xs text-slate-600 dark:text-slate-300 flex items-center justify-between">
+                  <span>Cloud Database:</span>
+                  <span className="font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                    <CloudCheck className="w-3.5 h-3.5" />
+                    <span>Connected</span>
+                  </span>
+                </div>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="pt-2 border-t border-slate-100 dark:border-slate-700 space-y-1">
+                <button
+                  onClick={() => {
+                    setUserMenuOpen(false);
+                    setAuthModalOpen(true);
+                  }}
+                  className="w-full text-left px-3 py-2 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center gap-2 transition"
+                >
+                  <UserIcon className="w-4 h-4 text-blue-600" />
+                  <span>Account & Cloud Status</span>
+                </button>
+
+                <button
+                  onClick={async () => {
+                    setUserMenuOpen(false);
+                    await logout();
+                  }}
+                  className="w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 flex items-center gap-2 transition"
+                >
+                  <LogOut className="w-4 h-4" />
+                  <span>Log Out Session</span>
+                </button>
+              </div>
+            </div>
           )}
-        </button>
+        </div>
       </div>
     </header>
   );

@@ -29,7 +29,7 @@ import {
 import { useApp } from '../../context/AppContext';
 
 export const DashboardView: React.FC = () => {
-  const { customers, projects, invoices, expenses, inventory, setActiveTab } = useApp();
+  const { customers, projects, invoices, expenses, inventory, setActiveTab, companySettings } = useApp();
 
   // Financial Metrics
   const totalRevenue = invoices.reduce((acc, inv) => acc + inv.grandTotal, 0);
@@ -72,7 +72,7 @@ export const DashboardView: React.FC = () => {
             <span>Solar EPC Live Operations</span>
           </div>
           <h2 className="text-xl font-bold tracking-tight">
-            Welcome to Solarix ERP Control Center
+            Welcome to {companySettings.companyName} Control Center
           </h2>
           <p className="text-xs text-slate-300 max-w-xl">
             Real-time analytics across solar installations, billing, revenue collection, stock alerts, and site progress.

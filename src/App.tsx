@@ -6,6 +6,8 @@ import { PrintModal } from './components/PrintModal';
 import { GlobalSearchModal } from './components/search/GlobalSearchModal';
 import { AuditLogModal } from './components/audit/AuditLogModal';
 import { AuthModal } from './components/auth/AuthModal';
+import { AuthScreen } from './components/auth/AuthScreen';
+import { AuthLoadingSplash } from './components/auth/AuthLoadingSplash';
 
 import { DashboardView } from './components/dashboard/DashboardView';
 import { CustomerView } from './components/customers/CustomerView';
@@ -20,9 +22,20 @@ import { ReportsView } from './components/reports/ReportsView';
 import { SettingsView } from './components/settings/SettingsView';
 
 const AppContent: React.FC = () => {
-  const { activeTab, isDarkMode, authModalOpen, setAuthModalOpen } = useApp();
+  const { activeTab, isDarkMode, authModalOpen, setAuthModalOpen, user, authLoading } = useApp();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
+  // 1. Initial Auth Loading State
+  if (authLoading) {
+    return <AuthLoadingSplash />;
+  }
+
+  // 2. Unauthenticated Gatekeeper Guard: Redirect to Auth Screen
+  if (!user) {
+    return <AuthScreen />;
+  }
+
+  // 3. Authenticated App Experience
   const renderActiveView = () => {
     switch (activeTab) {
       case 'dashboard':

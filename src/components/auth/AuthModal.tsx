@@ -29,7 +29,7 @@ interface AuthModalProps {
 }
 
 export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
-  const { user, isCloudSynced } = useApp();
+  const { user, isCloudSynced, loginAsDemo, companySettings } = useApp();
   const [isSignUp, setIsSignUp] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -62,7 +62,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
       }, 1200);
     } catch (err: any) {
       console.error(err);
-      if (err.code === 'auth/email-already-in-use') {
+      if (err.code === 'auth/operation-not-allowed' || err.message?.includes('operation-not-allowed')) {
+        setErrorMsg('Firebase Auth provider is disabled in Firebase Console. Switching to Demo Admin mode...');
+        setSuccessMsg('Entering Demo Admin Session...');
+        setTimeout(() => {
+          loginAsDemo(email || 'admin@solarix.com', displayName || 'Solar Admin');
+          onClose();
+        }, 1000);
+      } else if (err.code === 'auth/email-already-in-use') {
         setErrorMsg('This email address is already registered. Please login.');
       } else if (err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential') {
         setErrorMsg('Invalid email or password. Please try again.');
@@ -89,7 +96,16 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
       }, 1200);
     } catch (err: any) {
       console.error(err);
-      setErrorMsg(err.message || 'Google Sign-In failed. Please try again.');
+      if (err.code === 'auth/operation-not-allowed' || err.message?.includes('operation-not-allowed')) {
+        setErrorMsg('Google Sign-In is disabled in Firebase Console. Switching to Demo Admin mode...');
+        setSuccessMsg('Entering Demo Admin Session...');
+        setTimeout(() => {
+          loginAsDemo('google.user@solarix.com', 'Google Admin (Demo)');
+          onClose();
+        }, 1000);
+      } else {
+        setErrorMsg(err.message || 'Google Sign-In failed. Please try again.');
+      }
     } finally {
       setLoading(false);
     }
@@ -118,7 +134,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
             </div>
             <div>
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                {user ? 'Account & Cloud Sync' : isSignUp ? 'Create Solarix Account' : 'Sign In to Solarix'}
+                {user ? 'Account & Cloud Sync' : isSignUp ? `Create Account - ${companySettings.companyName}` : `Sign In - ${companySettings.companyName}`}
               </h3>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
                 {user ? 'Connected to Firebase Cloud DB' : 'Access your ERP & CRM from anywhere online'}

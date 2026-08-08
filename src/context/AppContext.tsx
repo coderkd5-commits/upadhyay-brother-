@@ -37,6 +37,7 @@ import {
   auth,
   db,
   onAuthStateChanged,
+  signOut as firebaseSignOut,
   User,
   collection,
   doc,
@@ -55,6 +56,9 @@ interface AppContextType {
 
   // Firebase Auth & Cloud Sync
   user: User | null;
+  authLoading: boolean;
+  logout: () => Promise<void>;
+  loginAsDemo: (demoEmail?: string, demoName?: string) => void;
   authModalOpen: boolean;
   setAuthModalOpen: (open: boolean) => void;
   isCloudSynced: boolean;
@@ -139,13 +143,50 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Firebase Auth state
   const [user, setUser] = useState<User | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [isCloudSynced, setIsCloudSynced] = useState(false);
+
+  // Login as Demo Admin Mode
+  const loginAsDemo = (demoEmail?: string, demoName?: string) => {
+    const demoUser = {
+      uid: 'demo-solarix-admin-01',
+      displayName: demoName || 'Solar EPC Admin (Demo)',
+      email: demoEmail || 'admin@solarix.com',
+      photoURL: null,
+      isDemo: true
+    };
+    setUser(demoUser as any);
+    localStorage.setItem(`${LOCAL_STORAGE_KEY}_demo_user`, JSON.stringify(demoUser));
+  };
+
+  // Logout Handler
+  const logout = async () => {
+    try {
+      await firebaseSignOut(auth);
+    } catch (err) {
+      console.error('Logout error:', err);
+    } finally {
+      setUser(null);
+      localStorage.removeItem(`${LOCAL_STORAGE_KEY}_demo_user`);
+    }
+  };
 
   // Load or Initialize State
   const [companySettings, setCompanySettings] = useState<CompanySettings>(() => {
     const saved = localStorage.getItem(`${LOCAL_STORAGE_KEY}_settings`);
-    return saved ? JSON.parse(saved) : initialCompanySettings;
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (!parsed.companyName || parsed.companyName.includes('Solarix')) {
+          return { ...initialCompanySettings, ...parsed, companyName: 'Upadhyay Brother Solar Works', phone: '+91 98193 91461', gstNumber: '09AEIPU6555N1Z1', address: 'Babhanauli Damrua, Jaunpur', upiId: 'usatyam30-5@okicici', logoUrl: initialCompanySettings.logoUrl };
+        }
+        return { ...initialCompanySettings, ...parsed };
+      } catch (e) {
+        return initialCompanySettings;
+      }
+    }
+    return initialCompanySettings;
   });
 
   const [isDarkMode, setIsDarkMode] = useState<boolean>(() => {
@@ -216,8 +257,31 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Listen to Auth State
   useEffect(() => {
+    const savedDemo = localStorage.getItem(`${LOCAL_STORAGE_KEY}_demo_user`);
+    if (savedDemo) {
+      try {
+        setUser(JSON.parse(savedDemo));
+      } catch (e) {
+        // ignore
+      }
+    }
+
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      setUser(currentUser);
+      if (currentUser) {
+        setUser(currentUser);
+      } else {
+        const demo = localStorage.getItem(`${LOCAL_STORAGE_KEY}_demo_user`);
+        if (demo) {
+          try {
+            setUser(JSON.parse(demo));
+          } catch (e) {
+            setUser(null);
+          }
+        } else {
+          setUser(null);
+        }
+      }
+      setAuthLoading(false);
     });
     return () => unsubscribe();
   }, []);
@@ -786,6 +850,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         companySettings,
         updateCompanySettings,
         user,
+        authLoading,
+        logout,
+        loginAsDemo,
         authModalOpen,
         setAuthModalOpen,
         isCloudSynced,

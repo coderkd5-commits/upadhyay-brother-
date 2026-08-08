@@ -38,6 +38,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, setCollapsed }) => 
     projects,
     invoices,
     user,
+    logout,
     setAuthModalOpen
   } = useApp();
 
@@ -66,18 +67,26 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, setCollapsed }) => 
       }`}
     >
       {/* Header / Branding */}
-      <div className="h-16 flex items-center justify-between px-4 border-b border-slate-800/80">
-        <div className="flex items-center gap-3 overflow-hidden">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center text-white font-bold shadow-lg shadow-blue-500/20 shrink-0">
-            <Zap className="w-5 h-5 fill-white" />
-          </div>
+      <div className="h-16 flex items-center justify-between px-3 border-b border-slate-800/80">
+        <div className="flex items-center gap-2.5 overflow-hidden">
+          {companySettings.logoUrl ? (
+            <img
+              src={companySettings.logoUrl}
+              alt="Company Logo"
+              className="w-10 h-10 rounded-xl object-contain bg-white p-0.5 shrink-0 shadow-md border border-slate-700"
+            />
+          ) : (
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-500 to-rose-600 flex items-center justify-center text-white font-bold shadow-lg shadow-amber-500/20 shrink-0">
+              <Zap className="w-5 h-5 fill-white" />
+            </div>
+          )}
           {!collapsed && (
             <div className="flex flex-col truncate">
-              <span className="font-bold text-white tracking-wide text-sm truncate">
-                {companySettings.companyName.split(' ')[0]} <span className="text-blue-400">Solar</span>
+              <span className="font-extrabold text-white tracking-tight text-xs leading-snug truncate">
+                {companySettings.companyName}
               </span>
-              <span className="text-[10px] text-slate-400 font-medium tracking-wider uppercase">
-                EPC ERP System
+              <span className="text-[9px] text-amber-400 font-bold tracking-wider uppercase">
+                Jaunpur • EPC ERP
               </span>
             </div>
           )}
@@ -149,11 +158,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, setCollapsed }) => 
         </button>
 
         {/* User Account / Cloud Auth Card */}
-        <div
-          onClick={() => setAuthModalOpen(true)}
-          className="flex items-center justify-between px-3 py-2 bg-slate-800/40 hover:bg-slate-800 cursor-pointer rounded-xl border border-slate-700/60 transition"
-        >
-          <div className="flex items-center gap-2 overflow-hidden">
+        <div className="flex items-center justify-between px-3 py-2 bg-slate-800/40 rounded-xl border border-slate-700/60 transition group">
+          <div
+            onClick={() => setAuthModalOpen(true)}
+            className="flex items-center gap-2 overflow-hidden cursor-pointer flex-1"
+            title="View Cloud Sync & Account Details"
+          >
             <div className="w-7 h-7 rounded-full bg-blue-600 flex items-center justify-center text-xs font-bold text-white shrink-0 overflow-hidden">
               {user?.photoURL ? (
                 <img src={user.photoURL} alt="User" className="w-full h-full object-cover" />
@@ -167,13 +177,22 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, setCollapsed }) => 
                   {user?.displayName || user?.email?.split('@')[0] || 'Solar Admin'}
                 </p>
                 <p className="text-[10px] text-blue-400 font-mono tracking-wider">
-                  {user ? 'Cloud Active' : 'Sign In / Up'}
+                  Cloud Active
                 </p>
               </div>
             )}
           </div>
           {!collapsed && (
-            <LogIn className="w-3.5 h-3.5 text-slate-400 hover:text-blue-400" />
+            <button
+              onClick={async (e) => {
+                e.stopPropagation();
+                await logout();
+              }}
+              className="p-1.5 rounded-lg text-slate-400 hover:text-red-400 hover:bg-slate-800 transition"
+              title="Log Out Session"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+            </button>
           )}
         </div>
       </div>
