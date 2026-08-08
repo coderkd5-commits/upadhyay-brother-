@@ -1,0 +1,6 @@
+{
+  "name": "SolarFlow ERP & CRM",
+  "description": "Complete Solar EPC Enterprise Management System with Billing, Quotation Generator, Inventory, Projects, Expenses, Customer Cards & Custom Themes",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
