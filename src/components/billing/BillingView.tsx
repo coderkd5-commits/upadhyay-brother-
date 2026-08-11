@@ -144,6 +144,61 @@ export const BillingView: React.FC = () => {
     setModalOpen(false);
   };
 
+  // 1-Click Excel Export Function for Invoices & Billing
+  const handleExportInvoicesExcel = () => {
+    if (invoices.length === 0) {
+      alert('No invoices available to export.');
+      return;
+    }
+
+    const headers = [
+      'Invoice Number',
+      'Customer Name',
+      'Mobile',
+      'Customer GSTIN',
+      'Date',
+      'Due Date',
+      'Payment Status',
+      'Subtotal (₹)',
+      'Tax Total (₹)',
+      'Discount (₹)',
+      'Grand Total (₹)',
+      'Advance Paid (₹)',
+      'Remaining Balance (₹)',
+      'Payment Mode',
+      'Notes',
+    ];
+
+    const rows = invoices.map((inv) => [
+      `"${inv.invoiceNumber || ''}"`,
+      `"${inv.customerName || ''}"`,
+      `"${inv.customerMobile || ''}"`,
+      `"${inv.customerGst || ''}"`,
+      `"${inv.date || ''}"`,
+      `"${inv.dueDate || ''}"`,
+      `"${inv.paymentStatus || ''}"`,
+      inv.subtotal || 0,
+      inv.taxTotal || 0,
+      inv.discountTotal || 0,
+      inv.grandTotal || 0,
+      inv.advancePaid || 0,
+      inv.remainingBalance || 0,
+      `"${inv.paymentMode || ''}"`,
+      `"${(inv.notes || '').replace(/"/g, '""')}"`,
+    ]);
+
+    const csvContent = '\uFEFF' + [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `UPSW_Billing_Invoices_Export_${new Date().toISOString().split('T')[0]}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
   const filteredInvoices = invoices.filter((inv) => {
     const matchesSearch =
       inv.invoiceNumber.toLowerCase().includes(search.toLowerCase()) ||
@@ -165,13 +220,23 @@ export const BillingView: React.FC = () => {
           </p>
         </div>
 
-        <button
-          onClick={() => setModalOpen(true)}
-          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition shadow-md shadow-blue-600/20"
-        >
-          <Plus className="w-4 h-4" />
-          <span>+ Create GST Invoice</span>
-        </button>
+        <div className="flex items-center gap-3">
+          <button
+            onClick={handleExportInvoicesExcel}
+            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition shadow-md shadow-emerald-600/20"
+          >
+            <Download className="w-4 h-4" />
+            <span>Export Invoices Excel</span>
+          </button>
+
+          <button
+            onClick={() => setModalOpen(true)}
+            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition shadow-md shadow-blue-600/20"
+          >
+            <Plus className="w-4 h-4" />
+            <span>+ Create GST Invoice</span>
+          </button>
+        </div>
       </div>
 
       {/* Filter Bar */}

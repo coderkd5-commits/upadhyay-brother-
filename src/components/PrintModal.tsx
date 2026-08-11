@@ -71,27 +71,27 @@ export const PrintModal: React.FC = () => {
         </div>
 
         {/* Printable Canvas (Scrollable) */}
-        <div className="overflow-y-auto flex-1 p-8 bg-white text-slate-900 font-sans" id="printable-area">
+        <div className="overflow-y-auto flex-1 p-6 print:p-0 print:m-0 bg-white text-slate-900 font-sans" id="printable-area">
           {/* 1. TAX INVOICE PRINT LAYOUT */}
           {type === 'invoice' && (
-            <div className="space-y-6">
+            <div className="space-y-4 print:space-y-2">
               {/* Company Letterhead Header */}
-              <div className="flex justify-between items-start border-b-2 border-blue-600 pb-5">
-                <div className="flex items-start gap-4">
+              <div className="flex justify-between items-start border-b-2 border-blue-600 pb-3 print:pb-1.5">
+                <div className="flex items-start gap-3">
                   {companySettings.logoUrl && (
                     <img
                       src={companySettings.logoUrl}
                       alt="Company Logo"
-                      className="w-20 h-20 object-contain rounded-xl border border-slate-200 p-1 bg-white shrink-0 shadow-xs"
+                      className="w-16 h-16 print:w-14 print:h-14 object-contain rounded-xl border border-slate-200 p-1 bg-white shrink-0 shadow-xs"
                     />
                   )}
                   <div>
-                    <h1 className="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2">
+                    <h1 className="text-xl print:text-lg font-black text-slate-900 tracking-tight flex items-center gap-2">
                       <span>{companySettings.companyName}</span>
                     </h1>
                     <p className="text-xs font-bold text-blue-600 mt-0.5">{companySettings.tagline}</p>
-                    <p className="text-xs text-slate-600 max-w-md mt-1 leading-snug">{companySettings.address}</p>
-                    <div className="text-[11px] text-slate-600 mt-1.5 flex flex-wrap gap-x-3">
+                    <p className="text-[11px] text-slate-600 max-w-md mt-0.5 leading-snug">{companySettings.address}</p>
+                    <div className="text-[10px] text-slate-600 mt-1 flex flex-wrap gap-x-3">
                       <span>GSTIN: <strong className="font-mono text-slate-900">{companySettings.gstNumber}</strong></span>
                       <span>Phone: <strong>{companySettings.phone}</strong></span>
                       <span>Email: <strong>{companySettings.email}</strong></span>
@@ -100,16 +100,16 @@ export const PrintModal: React.FC = () => {
                 </div>
 
                 <div className="text-right shrink-0">
-                  <div className="inline-block px-3 py-1 bg-blue-600 text-white text-[11px] font-black tracking-wider uppercase rounded-md mb-2 shadow-xs">
+                  <div className="inline-block px-2.5 py-0.5 bg-blue-600 text-white text-[10px] font-black tracking-wider uppercase rounded-md mb-1 shadow-xs">
                     TAX INVOICE
                   </div>
-                  <p className="text-[10px] text-slate-500 uppercase font-bold tracking-wider">
+                  <p className="text-[9px] text-slate-500 uppercase font-bold tracking-wider">
                     Original for Recipient
                   </p>
-                  <div className="text-xs space-y-1 mt-2">
+                  <div className="text-[11px] space-y-0.5 mt-1">
                     <p className="text-slate-600">
                       Invoice No:{' '}
-                      <span className="font-mono font-black text-blue-600 text-sm">
+                      <span className="font-mono font-black text-blue-600 text-xs">
                         {payload.invoiceNumber}
                       </span>
                     </p>
@@ -119,8 +119,8 @@ export const PrintModal: React.FC = () => {
                     <p className="text-slate-600">
                       Due Date: <span className="font-semibold text-slate-900">{payload.dueDate}</span>
                     </p>
-                    <div className="pt-1">
-                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-800 border border-emerald-200">
+                    <div className="pt-0.5">
+                      <span className="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-800 border border-emerald-200">
                         Status: {payload.paymentStatus}
                       </span>
                     </div>
@@ -129,41 +129,41 @@ export const PrintModal: React.FC = () => {
               </div>
 
               {/* Customer & Project Detail Cards */}
-              <div className="grid grid-cols-2 gap-6 p-4 bg-slate-50/80 rounded-2xl border border-slate-200/90 text-xs">
+              <div className="grid grid-cols-2 gap-4 print:gap-2 p-3 print:p-2 bg-slate-50/80 rounded-xl border border-slate-200/90 text-xs">
                 <div>
-                  <p className="text-[10px] font-bold text-blue-600 uppercase tracking-wider mb-1.5 flex items-center gap-1">
+                  <p className="text-[9px] font-bold text-blue-600 uppercase tracking-wider mb-1 flex items-center gap-1">
                     <span>BILLED TO (CUSTOMER DETAILS):</span>
                   </p>
-                  <p className="text-sm font-bold text-slate-900">{payload.customerName}</p>
-                  <p className="text-slate-600 mt-0.5">{payload.customerAddress}</p>
-                  <p className="text-slate-600 mt-1">Phone: <strong className="text-slate-800">{payload.customerMobile}</strong></p>
+                  <p className="text-xs font-bold text-slate-900">{payload.customerName}</p>
+                  <p className="text-slate-600 text-[11px] mt-0.5">{payload.customerAddress}</p>
+                  <p className="text-slate-600 text-[11px]">Phone: <strong className="text-slate-800">{payload.customerMobile}</strong></p>
                   {payload.customerGst ? (
-                    <p className="text-slate-600">
+                    <p className="text-slate-600 text-[11px]">
                       GSTIN: <span className="font-mono font-bold text-slate-900">{payload.customerGst}</span>
                     </p>
                   ) : (
-                    <p className="text-[11px] text-slate-400 italic">GSTIN: Unregistered Consumer</p>
+                    <p className="text-[10px] text-slate-400 italic">GSTIN: Unregistered Consumer</p>
                   )}
                 </div>
 
                 <div>
-                  <p className="text-[10px] font-bold text-blue-600 uppercase tracking-wider mb-1.5">
+                  <p className="text-[9px] font-bold text-blue-600 uppercase tracking-wider mb-1">
                     SOLAR EPC DISPATCH & INSTALLATION SPECS:
                   </p>
-                  <p className="text-slate-700">
+                  <p className="text-slate-700 text-[11px]">
                     <span className="font-semibold text-slate-500">Project Type:</span>{' '}
                     <strong className="text-slate-900">{payload.projectType || 'Solar EPC System'}</strong>
                   </p>
-                  <p className="text-slate-700">
+                  <p className="text-slate-700 text-[11px]">
                     <span className="font-semibold text-slate-500">Payment Mode:</span>{' '}
                     <strong className="text-slate-900">{payload.paymentMode}</strong>
                   </p>
-                  <p className="text-slate-700">
+                  <p className="text-slate-700 text-[11px]">
                     <span className="font-semibold text-slate-500">Place of Supply:</span>{' '}
                     <strong className="text-slate-900">Interstate / State EPC</strong>
                   </p>
                   {payload.notes && (
-                    <p className="text-[11px] text-slate-500 italic mt-1 bg-white p-1.5 rounded border border-slate-200">
+                    <p className="text-[10px] text-slate-500 italic mt-0.5 bg-white p-1 rounded border border-slate-200">
                       Note: {payload.notes}
                     </p>
                   )}
@@ -173,35 +173,35 @@ export const PrintModal: React.FC = () => {
               {/* Item Specifications Table */}
               <table className="w-full text-left border-collapse border border-slate-200 rounded-xl overflow-hidden">
                 <thead>
-                  <tr className="bg-slate-900 text-white text-[11px] uppercase tracking-wider">
-                    <th className="p-3 font-bold w-12 text-center">S.N.</th>
-                    <th className="p-3 font-bold">Description of Goods / Services</th>
-                    <th className="p-3 font-bold text-center w-24">HSN/SAC</th>
-                    <th className="p-3 font-bold text-center w-24">Qty / Unit</th>
-                    <th className="p-3 font-bold text-right w-28">Rate (₹)</th>
-                    <th className="p-3 font-bold text-right w-20">GST %</th>
-                    <th className="p-3 font-bold text-right w-32">Total (₹)</th>
+                  <tr className="bg-slate-900 text-white text-[10px] uppercase tracking-wider">
+                    <th className="p-2 font-bold w-10 text-center">S.N.</th>
+                    <th className="p-2 font-bold">Description of Goods / Services</th>
+                    <th className="p-2 font-bold text-center w-20">HSN/SAC</th>
+                    <th className="p-2 font-bold text-center w-20">Qty / Unit</th>
+                    <th className="p-2 font-bold text-right w-24">Rate (₹)</th>
+                    <th className="p-2 font-bold text-right w-16">GST %</th>
+                    <th className="p-2 font-bold text-right w-28">Total (₹)</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200 text-xs text-slate-800">
                   {payload.items?.map((item: any, idx: number) => (
                     <tr key={item.id || idx} className={idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/50'}>
-                      <td className="p-3 font-medium text-slate-500 text-center">{idx + 1}</td>
-                      <td className="p-3">
+                      <td className="p-2 print:p-1.5 font-medium text-slate-500 text-center">{idx + 1}</td>
+                      <td className="p-2 print:p-1.5">
                         <p className="font-bold text-slate-900">{item.name}</p>
-                        <p className="text-[10px] text-slate-500">
+                        <p className="text-[9px] text-slate-500">
                           High grade solar component with GST warranty & BIS approval.
                         </p>
                       </td>
-                      <td className="p-3 text-center font-mono text-[11px] text-slate-600">
+                      <td className="p-2 print:p-1.5 text-center font-mono text-[10px] text-slate-600">
                         {item.gstPercent === 12 ? '8541' : '8504'}
                       </td>
-                      <td className="p-3 text-center font-medium">
+                      <td className="p-2 print:p-1.5 text-center font-medium">
                         {item.quantity} {item.unit}
                       </td>
-                      <td className="p-3 text-right font-medium">₹{item.rate?.toLocaleString()}</td>
-                      <td className="p-3 text-right font-medium">{item.gstPercent}%</td>
-                      <td className="p-3 text-right font-extrabold text-blue-600">
+                      <td className="p-2 print:p-1.5 text-right font-medium">₹{item.rate?.toLocaleString()}</td>
+                      <td className="p-2 print:p-1.5 text-right font-medium">{item.gstPercent}%</td>
+                      <td className="p-2 print:p-1.5 text-right font-extrabold text-blue-600">
                         ₹{item.total?.toLocaleString()}
                       </td>
                     </tr>
@@ -210,7 +210,7 @@ export const PrintModal: React.FC = () => {
               </table>
 
               {/* Amount in Words Banner */}
-              <div className="p-3 bg-blue-50/70 border border-blue-200 rounded-xl text-xs flex items-center justify-between">
+              <div className="p-2 print:p-1.5 bg-blue-50/70 border border-blue-200 rounded-lg text-[11px] flex items-center justify-between">
                 <span className="font-bold text-blue-900">Amount in Words:</span>
                 <span className="font-bold text-slate-900 italic">
                   {numberToWordsINR(payload.grandTotal)}
@@ -218,55 +218,55 @@ export const PrintModal: React.FC = () => {
               </div>
 
               {/* Bank Details & Totals Breakdown */}
-              <div className="flex justify-between items-start pt-2 gap-6">
+              <div className="flex justify-between items-start pt-1 gap-4 print:gap-2">
                 {/* Bank Account & Payment QR */}
-                <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 flex-1 space-y-3">
-                  <p className="text-[11px] font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5 border-b pb-1.5 border-slate-200">
-                    <Zap className="w-3.5 h-3.5 text-blue-600" />
+                <div className="p-3 print:p-2 bg-slate-50 rounded-xl border border-slate-200 flex-1 space-y-2">
+                  <p className="text-[10px] font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1 border-b pb-1 border-slate-200">
+                    <Zap className="w-3 h-3 text-blue-600" />
                     <span>Bank Transfer & Instant UPI Payment Details:</span>
                   </p>
 
-                  <div className="grid grid-cols-2 gap-2 text-xs text-slate-700">
+                  <div className="grid grid-cols-2 gap-1.5 text-[11px] text-slate-700">
                     <div>
-                      <span className="text-slate-400 block text-[10px]">Bank Name:</span>
+                      <span className="text-slate-400 block text-[9px]">Bank Name:</span>
                       <strong className="text-slate-900">{companySettings.bankName}</strong>
                     </div>
                     <div>
-                      <span className="text-slate-400 block text-[10px]">Account Number:</span>
+                      <span className="text-slate-400 block text-[9px]">Account Number:</span>
                       <strong className="font-mono text-slate-900">{companySettings.accountNumber}</strong>
                     </div>
                     <div>
-                      <span className="text-slate-400 block text-[10px]">IFSC Code:</span>
+                      <span className="text-slate-400 block text-[9px]">IFSC Code:</span>
                       <strong className="font-mono text-slate-900">{companySettings.ifscCode}</strong>
                     </div>
                     <div>
-                      <span className="text-slate-400 block text-[10px]">Branch:</span>
+                      <span className="text-slate-400 block text-[9px]">Branch:</span>
                       <strong className="text-slate-900">{companySettings.bankBranch}</strong>
                     </div>
                   </div>
 
-                  <div className="pt-2 border-t border-slate-200 flex items-center gap-4">
+                  <div className="pt-1.5 border-t border-slate-200 flex items-center gap-3">
                     {companySettings.upiQrUrl ? (
                       <img
                         src={companySettings.upiQrUrl}
                         alt="UPI Payment QR Code"
-                        className="w-20 h-20 border rounded-xl object-contain bg-white p-1 shrink-0 shadow-xs"
+                        className="w-16 h-16 print:w-14 print:h-14 border rounded-lg object-contain bg-white p-1 shrink-0 shadow-xs"
                       />
                     ) : (
-                      <div className="w-20 h-20 border rounded-xl bg-slate-200 flex items-center justify-center text-[10px] text-slate-400 text-center shrink-0">
+                      <div className="w-16 h-16 print:w-14 print:h-14 border rounded-lg bg-slate-200 flex items-center justify-center text-[9px] text-slate-400 text-center shrink-0">
                         No QR Set
                       </div>
                     )}
-                    <div className="text-[11px] text-slate-600 space-y-0.5">
-                      <p className="font-bold text-slate-900">Scan & Pay via BHIM / Google Pay / PhonePe</p>
-                      <p className="text-[10px] text-slate-500">UPI ID:</p>
-                      <p className="font-mono font-bold text-blue-600 text-xs">{companySettings.upiId}</p>
+                    <div className="text-[10px] text-slate-600 space-y-0.5">
+                      <p className="font-bold text-slate-900">Scan & Pay via BHIM / UPI</p>
+                      <p className="text-[9px] text-slate-500">UPI ID:</p>
+                      <p className="font-mono font-bold text-blue-600 text-[11px]">{companySettings.upiId}</p>
                     </div>
                   </div>
                 </div>
 
                 {/* Amount Calculation Box */}
-                <div className="w-80 space-y-2 text-xs p-4 bg-slate-50/50 rounded-2xl border border-slate-200">
+                <div className="w-72 space-y-1.5 text-[11px] p-3 print:p-2 bg-slate-50/50 rounded-xl border border-slate-200">
                   <div className="flex justify-between text-slate-600">
                     <span>Taxable Value (Subtotal):</span>
                     <span className="font-semibold text-slate-900">₹{payload.subtotal?.toLocaleString()}</span>
@@ -285,59 +285,59 @@ export const PrintModal: React.FC = () => {
                       <span className="font-semibold">- ₹{payload.discountTotal?.toLocaleString()}</span>
                     </div>
                   )}
-                  <div className="flex justify-between text-sm font-black text-slate-900 pt-2 border-t border-slate-300">
+                  <div className="flex justify-between text-xs font-black text-slate-900 pt-1 border-t border-slate-300">
                     <span>Grand Total (Incl. GST):</span>
-                    <span className="text-blue-600 text-base">₹{payload.grandTotal?.toLocaleString()}</span>
+                    <span className="text-blue-600 text-sm">₹{payload.grandTotal?.toLocaleString()}</span>
                   </div>
-                  <div className="flex justify-between text-slate-600 pt-1">
+                  <div className="flex justify-between text-slate-600 pt-0.5">
                     <span>Advance Received:</span>
                     <span className="font-bold text-emerald-600">₹{payload.advancePaid?.toLocaleString()}</span>
                   </div>
-                  <div className="flex justify-between text-sm font-black text-red-600 pt-1.5 border-t border-slate-300">
+                  <div className="flex justify-between text-xs font-black text-red-600 pt-1 border-t border-slate-300">
                     <span>Net Balance Payable:</span>
-                    <span className="text-base">₹{payload.remainingBalance?.toLocaleString()}</span>
+                    <span className="text-sm">₹{payload.remainingBalance?.toLocaleString()}</span>
                   </div>
                 </div>
               </div>
 
               {/* Official Seal & Digital Signature Section */}
-              <div className="flex justify-between items-end pt-8 border-t border-slate-200 mt-6">
+              <div className="flex justify-between items-end pt-3 print:pt-2 border-t border-slate-200 mt-2">
                 {/* Official Stamp */}
                 <div className="text-center">
-                  <div className="w-24 h-24 border-2 border-blue-600/40 rounded-full flex flex-col items-center justify-center p-2 text-[9px] text-blue-900 font-bold uppercase tracking-tighter bg-blue-50/40 shadow-inner mx-auto mb-1 border-dashed">
-                    <div className="text-[10px] text-blue-900 font-black">{companySettings.companyName.split(' ')[0]}</div>
-                    <div className="text-[8px] text-slate-500">SEAL & STAMP</div>
-                    <div className="text-[8px] text-blue-700 font-extrabold">VERIFIED</div>
+                  <div className="w-20 h-20 print:w-16 print:h-16 border-2 border-blue-600/40 rounded-full flex flex-col items-center justify-center p-1 text-[8px] text-blue-900 font-bold uppercase tracking-tighter bg-blue-50/40 shadow-inner mx-auto mb-1 border-dashed">
+                    <div className="text-[9px] text-blue-900 font-black">{companySettings.companyName.split(' ')[0]}</div>
+                    <div className="text-[7px] text-slate-500">SEAL & STAMP</div>
+                    <div className="text-[7px] text-blue-700 font-extrabold">VERIFIED</div>
                   </div>
-                  <p className="text-[10px] font-semibold text-slate-500">Official Company Seal</p>
+                  <p className="text-[9px] font-semibold text-slate-500">Official Company Seal</p>
                 </div>
 
                 {/* Terms Note */}
-                <div className="max-w-xs text-[10px] text-slate-400 space-y-0.5">
+                <div className="max-w-xs text-[9px] text-slate-400 space-y-0.5">
                   <p className="font-bold text-slate-600">Terms & Conditions:</p>
                   <p>1. Goods once sold will not be taken back without approval.</p>
                   <p>2. Subject to local jurisdiction. Warranties as per OEM terms.</p>
                 </div>
 
                 {/* Digital Signature & Signatory Designation */}
-                <div className="text-center min-w-[220px]">
-                  <div className="h-20 border-b border-slate-400 mb-1 flex items-end justify-center pb-1">
+                <div className="text-center min-w-[200px]">
+                  <div className="h-16 print:h-12 border-b border-slate-400 mb-1 flex items-end justify-center pb-1">
                     {companySettings.signatureUrl ? (
                       <img
                         src={companySettings.signatureUrl}
                         alt="Digital Signature"
-                        className="max-h-20 max-w-[240px] h-full object-contain filter contrast-125"
+                        className="max-h-16 print:max-h-12 max-w-[220px] h-full object-contain filter contrast-125"
                       />
                     ) : (
-                      <span className="font-serif italic text-base text-slate-800 font-bold">
+                      <span className="font-serif italic text-sm text-slate-800 font-bold">
                         {companySettings.companyName.split(' ')[0]} Sign
                       </span>
                     )}
                   </div>
-                  <p className="text-xs font-bold text-slate-900">
+                  <p className="text-[11px] font-bold text-slate-900">
                     {companySettings.authorizedSignatoryName || 'Authorized Signatory'}
                   </p>
-                  <p className="text-[10px] font-semibold text-amber-600">For {companySettings.companyName}</p>
+                  <p className="text-[9px] font-semibold text-amber-600">For {companySettings.companyName}</p>
                 </div>
               </div>
             </div>
