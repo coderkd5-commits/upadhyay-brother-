@@ -177,6 +177,8 @@ export interface InventoryItem {
   currentStock: number;
   minStockAlert: number;
   unitPrice: number;
+  sellingPrice?: number;
+  supplier?: string;
   unit: string;
   location: string;
   barcode: string;
@@ -225,12 +227,14 @@ export interface Employee {
   code: string;
   name: string;
   designation: string;
+  department?: string;
   phone: string;
   email: string;
   joiningDate: string;
   salary: number;
   status: 'Active' | 'On Leave' | 'Inactive';
   attendanceToday: 'Present' | 'Absent' | 'Leave' | 'Half Day';
+  photoUrl?: string;
   assignedProjects: string[]; // project IDs
 }
 

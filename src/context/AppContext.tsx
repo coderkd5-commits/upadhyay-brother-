@@ -90,11 +90,13 @@ interface AppContextType {
   quotations: Quotation[];
   addQuotation: (quotation: Omit<Quotation, 'id' | 'quoteNumber' | 'createdAt'>) => Quotation;
   updateQuotation: (id: string, quotation: Partial<Quotation>) => void;
+  deleteQuotation: (id: string) => void;
   convertQuotationToInvoice: (quoteId: string) => Invoice | null;
 
   inventory: InventoryItem[];
   addInventoryItem: (item: Omit<InventoryItem, 'id' | 'lastUpdated'>) => InventoryItem;
   updateInventoryItem: (id: string, item: Partial<InventoryItem>) => void;
+  deleteInventoryItem: (id: string) => void;
   recordStockLog: (log: Omit<StockLog, 'id' | 'date'>) => void;
   stockLogs: StockLog[];
 
@@ -108,6 +110,7 @@ interface AppContextType {
   employees: Employee[];
   addEmployee: (employee: Omit<Employee, 'id'>) => Employee;
   updateEmployee: (id: string, employee: Partial<Employee>) => void;
+  deleteEmployee: (id: string) => void;
 
   auditLogs: AuditLog[];
   logAction: (module: string, action: string, details: string) => void;
@@ -542,6 +545,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     logAction('Quotation', 'Quotation Updated', `Updated quotation ${id}`);
   };
 
+  const deleteQuotation = (id: string) => {
+    setQuotations((prev) => prev.filter((q) => q.id !== id));
+    deleteDoc(doc(db, 'quotations', id)).catch(() => {});
+    logAction('Quotation', 'Quotation Deleted', `Deleted quotation ${id}`);
+  };
+
   const convertQuotationToInvoice = (quoteId: string): Invoice | null => {
     const q = quotations.find((item) => item.id === quoteId);
     if (!q) return null;
@@ -614,6 +623,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return next;
     });
     logAction('Inventory', 'Item Updated', `Updated inventory item ${id}`);
+  };
+
+  const deleteInventoryItem = (id: string) => {
+    setInventory((prev) => prev.filter((i) => i.id !== id));
+    deleteDoc(doc(db, 'inventory', id)).catch(() => {});
+    logAction('Inventory', 'Item Deleted', `Deleted inventory item ${id}`);
   };
 
   const recordStockLog = (logData: Omit<StockLog, 'id' | 'date'>) => {
@@ -724,6 +739,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return next;
     });
     logAction('Employees', 'Employee Updated', `Updated employee ${id}`);
+  };
+
+  const deleteEmployee = (id: string) => {
+    setEmployees((prev) => prev.filter((e) => e.id !== id));
+    deleteDoc(doc(db, 'employees', id)).catch(() => {});
+    logAction('Employees', 'Employee Deleted', `Deleted employee ${id}`);
   };
 
   // NOTIFICATION HANDLERS
@@ -877,10 +898,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         quotations,
         addQuotation,
         updateQuotation,
+        deleteQuotation,
         convertQuotationToInvoice,
         inventory,
         addInventoryItem,
         updateInventoryItem,
+        deleteInventoryItem,
         recordStockLog,
         stockLogs,
         payments,
@@ -891,6 +914,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         employees,
         addEmployee,
         updateEmployee,
+        deleteEmployee,
         auditLogs,
         logAction,
         notifications,
