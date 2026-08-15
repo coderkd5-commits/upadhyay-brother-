@@ -17,14 +17,16 @@ import {
   ChevronLeft,
   ChevronRight,
   FileText,
+  Layers,
 } from 'lucide-react';
-import { useApp } from '../../context/AppContext';
+import { useApp, formatINR } from '../../context/AppContext';
 import { Quotation, QuotationItem, SystemType, ProjectType } from '../../types';
 
 export const QuotationView: React.FC = () => {
   const {
     quotations,
     customers,
+    products,
     addQuotation,
     updateQuotation,
     deleteQuotation,
@@ -81,11 +83,41 @@ export const QuotationView: React.FC = () => {
   const taxAmount = Math.round(estimatedCost * 0.12);
   const grandTotal = estimatedCost + taxAmount;
 
-  const handleAddItemRow = () => {
-    setFormItems([
-      ...formItems,
-      { description: 'Solar Mounting Structure / Accessories', qty: 1, unit: 'Set', rate: 10000, amount: 10000 },
-    ]);
+  const handleAddItemRow = (product?: (typeof products)[0]) => {
+    if (product) {
+      const rate = product.salePrice || Math.round(product.purchasePrice * (1 + (product.margin ?? 10) / 100));
+      setFormItems([
+        ...formItems,
+        {
+          description: `${product.productName || product.name} (${product.make || 'UBSW'})`,
+          qty: 1,
+          unit: product.unit || 'Nos',
+          rate: rate,
+          amount: rate,
+        },
+      ]);
+    } else {
+      setFormItems([
+        ...formItems,
+        { description: '', qty: 1, unit: 'Nos', rate: 0, amount: 0 },
+      ]);
+    }
+  };
+
+  const handleSelectProductForItem = (index: number, productId: string) => {
+    const p = products.find((prod) => prod.id === productId);
+    if (!p) return;
+    const rate = p.salePrice || Math.round(p.purchasePrice * (1 + (p.margin ?? 10) / 100));
+    const qty = formItems[index]?.qty || 1;
+    const updated = [...formItems];
+    updated[index] = {
+      ...updated[index],
+      description: `${p.productName || p.name} (${p.make || 'UBSW'})`,
+      unit: p.unit || 'Nos',
+      rate: rate,
+      amount: Math.round(qty * rate),
+    };
+    setFormItems(updated);
   };
 
   const handleRemoveItemRow = (index: number) => {
@@ -97,10 +129,23 @@ export const QuotationView: React.FC = () => {
     const updated = [...formItems];
     const current = { ...updated[index], [field]: value };
 
-    if (field === 'qty' || field === 'rate') {
+    // If typing description, check if it matches a catalog product name exactly
+    if (field === 'description') {
+      const match = products.find(
+        (p) =>
+          p.productName?.toLowerCase() === String(value).toLowerCase() ||
+          `${p.productName} (${p.make})`.toLowerCase() === String(value).toLowerCase()
+      );
+      if (match) {
+        current.rate = match.salePrice || Math.round(match.purchasePrice * (1 + (match.margin ?? 10) / 100));
+        current.unit = match.unit || current.unit || 'Nos';
+      }
+    }
+
+    if (field === 'qty' || field === 'rate' || field === 'description') {
       const q = field === 'qty' ? Number(value) : current.qty;
       const r = field === 'rate' ? Number(value) : current.rate;
-      current.amount = Math.round(q * r);
+      current.amount = Math.round((Number(q) || 0) * (Number(r) || 0));
     }
 
     updated[index] = current;
@@ -777,64 +822,131 @@ export const QuotationView: React.FC = () => {
               </div>
 
               {/* Line Items Builder */}
-              <div className="space-y-2 pt-2">
+              <div className="space-y-3 pt-2">
                 <div className="flex items-center justify-between">
                   <h4 className="font-bold text-slate-900 dark:text-white">Line Items & Materials</h4>
                   <button
                     type="button"
-                    onClick={handleAddItemRow}
-                    className="px-3 py-1 rounded-lg bg-amber-500/10 text-amber-500 hover:bg-amber-500/20 font-bold text-xs flex items-center gap-1"
+                    onClick={() => handleAddItemRow()}
+                    className="px-3 py-1.5 rounded-xl bg-amber-500/10 text-amber-500 hover:bg-amber-500/20 font-bold text-xs flex items-center gap-1.5 transition"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Add Item</span>
                   </button>
                 </div>
 
-                <div className="space-y-2">
+                {/* Datalist for autocomplete */}
+                <datalist id="quotation-inventory-products">
+                  {products.map((p) => (
+                    <option
+                      key={p.id}
+                      value={`${p.productName || p.name} (${p.make || 'UBSW'})`}
+                    >
+                      Rate: ₹{p.salePrice} | Unit: {p.unit || 'Nos'} | Stock: {p.stock}
+                    </option>
+                  ))}
+                </datalist>
+
+                <div className="space-y-2.5">
                   {formItems.map((item, idx) => (
-                    <div key={idx} className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 grid grid-cols-12 gap-2 items-center">
-                      <div className="col-span-5">
-                        <input
-                          type="text"
-                          required
-                          placeholder="Item description"
-                          value={item.description}
-                          onChange={(e) => handleItemChange(idx, 'description', e.target.value)}
-                          className="w-full p-2 rounded-lg bg-white dark:bg-slate-900 border dark:border-slate-700 text-slate-900 dark:text-white"
-                        />
+                    <div
+                      key={idx}
+                      className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 space-y-2.5 shadow-sm"
+                    >
+                      {/* SKU Quick Select Bar */}
+                      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200/60 dark:border-slate-700/60">
+                        <div className="flex items-center gap-2 flex-1 min-w-[200px]">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1">
+                            <Layers className="w-3 h-3 text-amber-500" />
+                            <span>Select Product:</span>
+                          </span>
+                          <select
+                            className="flex-1 max-w-sm px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-800 dark:text-slate-200 focus:outline-none focus:border-amber-500"
+                            onChange={(e) => handleSelectProductForItem(idx, e.target.value)}
+                            defaultValue=""
+                          >
+                            <option value="" disabled>
+                              -- Choose Inventory Item (Auto-fills Rate) --
+                            </option>
+                            {products.map((p) => (
+                              <option key={p.id} value={p.id}>
+                                [{p.category}] {p.productName || p.name} ({p.make}) • Sale: ₹{p.salePrice?.toLocaleString()} (Stock: {p.stock})
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <span className="text-[10px] text-slate-400">Unit:</span>
+                          <input
+                            type="text"
+                            placeholder="Unit"
+                            value={item.unit || 'Nos'}
+                            onChange={(e) => handleItemChange(idx, 'unit', e.target.value)}
+                            className="w-16 px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-xs font-semibold text-center"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveItemRow(idx)}
+                            className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-500/10 rounded-lg transition"
+                            title="Delete Item Row"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
                       </div>
-                      <div className="col-span-2">
-                        <input
-                          type="number"
-                          min={1}
-                          required
-                          placeholder="Qty"
-                          value={item.qty}
-                          onChange={(e) => handleItemChange(idx, 'qty', Number(e.target.value))}
-                          className="w-full p-2 rounded-lg bg-white dark:bg-slate-900 border dark:border-slate-700 text-slate-900 dark:text-white font-bold"
-                        />
-                      </div>
-                      <div className="col-span-2">
-                        <input
-                          type="number"
-                          required
-                          placeholder="Rate"
-                          value={item.rate}
-                          onChange={(e) => handleItemChange(idx, 'rate', Number(e.target.value))}
-                          className="w-full p-2 rounded-lg bg-white dark:bg-slate-900 border dark:border-slate-700 text-slate-900 dark:text-white font-bold text-amber-500"
-                        />
-                      </div>
-                      <div className="col-span-2 font-bold text-slate-900 dark:text-white text-right">
-                        ₹{item.amount.toLocaleString()}
-                      </div>
-                      <div className="col-span-1 text-right">
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveItemRow(idx)}
-                          className="p-1.5 text-slate-400 hover:text-red-500"
-                        >
-                          <X className="w-4 h-4" />
-                        </button>
+
+                      {/* Line Item Inputs */}
+                      <div className="grid grid-cols-12 gap-2 items-center">
+                        <div className="col-span-12 sm:col-span-5">
+                          <label className="block text-[10px] font-semibold text-slate-400 mb-0.5">
+                            Item Description / Model *
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            list="quotation-inventory-products"
+                            placeholder="Type to search or enter description"
+                            value={item.description}
+                            onChange={(e) => handleItemChange(idx, 'description', e.target.value)}
+                            className="w-full px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-xs font-medium focus:outline-none focus:border-amber-500"
+                          />
+                        </div>
+                        <div className="col-span-4 sm:col-span-2">
+                          <label className="block text-[10px] font-semibold text-slate-400 mb-0.5">
+                            Quantity
+                          </label>
+                          <input
+                            type="number"
+                            min={1}
+                            required
+                            placeholder="Qty"
+                            value={item.qty}
+                            onChange={(e) => handleItemChange(idx, 'qty', Number(e.target.value))}
+                            className="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-xs font-bold text-center focus:outline-none focus:border-amber-500"
+                          />
+                        </div>
+                        <div className="col-span-4 sm:col-span-2">
+                          <label className="block text-[10px] font-semibold text-slate-400 mb-0.5">
+                            Rate (₹) <span className="text-amber-500 font-normal">(Auto)</span>
+                          </label>
+                          <input
+                            type="number"
+                            required
+                            placeholder="Rate (₹)"
+                            value={item.rate}
+                            onChange={(e) => handleItemChange(idx, 'rate', Number(e.target.value))}
+                            className="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-amber-600 dark:text-amber-400 text-xs font-bold text-right focus:outline-none focus:border-amber-500"
+                          />
+                        </div>
+                        <div className="col-span-4 sm:col-span-3 text-right">
+                          <label className="block text-[10px] font-semibold text-slate-400 mb-0.5">
+                            Line Amount
+                          </label>
+                          <div className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 font-extrabold text-slate-900 dark:text-white text-xs text-right">
+                            ₹{item.amount?.toLocaleString()}
+                          </div>
+                        </div>
                       </div>
                     </div>
                   ))}

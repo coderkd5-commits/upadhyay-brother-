@@ -20,13 +20,17 @@ export type ProjectType = 'Residential' | 'Commercial' | 'Industrial' | 'Governm
 export type ProjectStatus = 'Pending' | 'Running' | 'Completed' | 'Cancelled';
 
 export type InventoryCategory =
+  | 'VFD'
+  | 'Solar Panel'
+  | 'Installation'
   | 'Solar Panels'
   | 'Inverters'
   | 'Batteries'
   | 'Wires'
   | 'MCB'
   | 'Structure'
-  | 'Tools';
+  | 'Tools'
+  | string;
 
 export type PaymentMode = 'Cash' | 'UPI' | 'Bank Transfer' | 'Cheque';
 
@@ -168,20 +172,44 @@ export interface Quotation {
   createdAt: string;
 }
 
-export interface InventoryItem {
-  id: string;
-  name: string;
+export interface Product {
+  id: string; // unique product ID (e.g. 'PROD-INVT-25HP')
+  productId?: string;
   category: InventoryCategory;
+  productName: string;
+  model?: string;
+  make: string; // e.g. 'INVT', 'UTL', 'UBSW'
+  purchasePrice: number;
+  margin: number; // percentage (e.g. 10 for 10%)
+  salePrice: number;
+  stock: number;
+  minStockAlert?: number;
+  unit: string;
+  status: 'Active' | 'Inactive';
+  isDefaultProduct?: boolean;
+  autoCalculateSalePrice?: boolean;
+  specifications?: string;
+  supplier?: string;
+  location?: string;
+  barcode?: string;
+  createdAt?: string;
+  updatedAt?: string;
+  // Compatibility helpers
+  name?: string;
+  brand?: string;
+  currentStock?: number;
+  unitPrice?: number;
+  sellingPrice?: number;
+  lastUpdated?: string;
+}
+
+export interface InventoryItem extends Product {
+  name: string;
   brand: string;
-  specifications: string;
   currentStock: number;
   minStockAlert: number;
   unitPrice: number;
   sellingPrice?: number;
-  supplier?: string;
-  unit: string;
-  location: string;
-  barcode: string;
   lastUpdated: string;
 }
 

@@ -7,6 +7,7 @@ import {
   Invoice,
   PaymentStatus,
   Quotation,
+  Product,
   InventoryItem,
   StockLog,
   Payment,
@@ -25,6 +26,7 @@ import {
   initialProjects,
   initialInvoices,
   initialQuotations,
+  initialProducts,
   initialInventory,
   initialStockLogs,
   initialPayments,
@@ -33,6 +35,7 @@ import {
   initialAuditLogs,
   initialNotifications,
 } from '../data/mockData';
+import { DEFAULT_PRODUCTS } from '../data/defaultProducts';
 import {
   auth,
   db,
@@ -45,6 +48,26 @@ import {
   deleteDoc,
   onSnapshot
 } from '../lib/firebase';
+
+export const formatINR = (val: number | undefined | null): string => {
+  if (val === undefined || val === null || isNaN(val)) return '₹0';
+  const hasDecimals = val % 1 !== 0;
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    minimumFractionDigits: hasDecimals ? 2 : 0,
+    maximumFractionDigits: 2,
+  }).format(val);
+};
+
+export const calculateSalePrice = (purchasePrice: number, margin: number): number => {
+  const p = Number(purchasePrice) || 0;
+  const m = Number(margin) || 0;
+  const calc = p * (1 + m / 100);
+  return Number(calc.toFixed(2));
+};
+
+export type SyncStatus = 'connected' | 'syncing' | 'offline';
 
 interface AppContextType {
   activeTab: TabType;
@@ -62,6 +85,8 @@ interface AppContextType {
   authModalOpen: boolean;
   setAuthModalOpen: (open: boolean) => void;
   isCloudSynced: boolean;
+  syncStatus: SyncStatus;
+  lastSyncedAt: string | null;
 
   // Theme
   isDarkMode: boolean;
@@ -93,6 +118,23 @@ interface AppContextType {
   deleteQuotation: (id: string) => void;
   convertQuotationToInvoice: (quoteId: string) => Invoice | null;
 
+  // Product Master Data & Real-Time Sync
+  products: Product[];
+  addProduct: (product: Omit<Product, 'id' | 'createdAt' | 'updatedAt'>) => Promise<Product>;
+  updateProduct: (id: string, product: Partial<Product>) => Promise<void>;
+  deleteProduct: (id: string) => Promise<void>;
+  duplicateProduct: (id: string) => Promise<Product>;
+  toggleProductStatus: (id: string) => Promise<void>;
+  adjustProductStock: (
+    id: string,
+    quantity: number,
+    type: 'Stock In' | 'Stock Out',
+    refNo?: string,
+    notes?: string
+  ) => Promise<void>;
+  reseedDefaultProducts: (force?: boolean) => Promise<void>;
+
+  // Inventory compatibility
   inventory: InventoryItem[];
   addInventoryItem: (item: Omit<InventoryItem, 'id' | 'lastUpdated'>) => InventoryItem;
   updateInventoryItem: (id: string, item: Partial<InventoryItem>) => void;
@@ -219,10 +261,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return saved ? JSON.parse(saved) : initialQuotations;
   });
 
-  const [inventory, setInventory] = useState<InventoryItem[]>(() => {
-    const saved = localStorage.getItem(`${LOCAL_STORAGE_KEY}_inventory`);
-    return saved ? JSON.parse(saved) : initialInventory;
+  const [products, setProducts] = useState<Product[]>(() => {
+    const saved = localStorage.getItem(`${LOCAL_STORAGE_KEY}_products`);
+    return saved ? JSON.parse(saved) : DEFAULT_PRODUCTS;
   });
+
+  const [inventory, setInventory] = useState<InventoryItem[]>(() => {
+    const saved = localStorage.getItem(`${LOCAL_STORAGE_KEY}_products`) || localStorage.getItem(`${LOCAL_STORAGE_KEY}_inventory`);
+    return saved ? JSON.parse(saved) : (DEFAULT_PRODUCTS as unknown as InventoryItem[]);
+  });
+
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>('connected');
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(() => new Date().toLocaleTimeString());
 
   const [stockLogs, setStockLogs] = useState<StockLog[]>(() => {
     const saved = localStorage.getItem(`${LOCAL_STORAGE_KEY}_stockLogs`);
@@ -323,22 +373,100 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
     };
 
+    // Realtime Firestore Database Listeners & Auto-Sync
+    const syncProducts = () => {
+      try {
+        setSyncStatus('syncing');
+        const unsub = onSnapshot(
+          collection(db, 'products'),
+          (snapshot) => {
+            if (!snapshot.empty) {
+              const docs: Product[] = [];
+              snapshot.forEach((d) => {
+                const data = d.data() as Product;
+                const normalized: Product = {
+                  ...data,
+                  id: d.id || data.id,
+                  productId: data.productId || d.id || data.id,
+                  productName: data.productName || data.name || 'Unnamed Product',
+                  name: data.productName || data.name || 'Unnamed Product',
+                  make: data.make || data.brand || 'UBSW',
+                  brand: data.make || data.brand || 'UBSW',
+                  category: data.category || 'Installation',
+                  purchasePrice: Number(data.purchasePrice ?? data.unitPrice ?? 0),
+                  unitPrice: Number(data.purchasePrice ?? data.unitPrice ?? 0),
+                  margin: Number(data.margin ?? 10),
+                  salePrice: Number(
+                    data.salePrice ??
+                      data.sellingPrice ??
+                      calculateSalePrice(Number(data.purchasePrice ?? 0), Number(data.margin ?? 10))
+                  ),
+                  sellingPrice: Number(
+                    data.salePrice ??
+                      data.sellingPrice ??
+                      calculateSalePrice(Number(data.purchasePrice ?? 0), Number(data.margin ?? 10))
+                  ),
+                  stock: Number(data.stock ?? data.currentStock ?? 0),
+                  currentStock: Number(data.stock ?? data.currentStock ?? 0),
+                  minStockAlert: Number(data.minStockAlert ?? 5),
+                  unit: data.unit || 'Nos',
+                  status: data.status || 'Active',
+                  autoCalculateSalePrice: data.autoCalculateSalePrice !== false,
+                  isDefaultProduct: data.isDefaultProduct ?? false,
+                  specifications: data.specifications || '',
+                  location: data.location || 'Warehouse Main',
+                  barcode: data.barcode || `890${Date.now().toString().slice(-9)}`,
+                  createdAt: data.createdAt || new Date().toISOString(),
+                  updatedAt: data.updatedAt || new Date().toISOString(),
+                  lastUpdated: data.lastUpdated || new Date().toISOString().split('T')[0],
+                };
+                docs.push(normalized);
+              });
+              setProducts(docs);
+              setInventory(docs as unknown as InventoryItem[]);
+              setIsCloudSynced(true);
+              setSyncStatus('connected');
+              setLastSyncedAt(new Date().toLocaleTimeString());
+            } else {
+              // Seed initial 12 default products on first initialization
+              DEFAULT_PRODUCTS.forEach((item) => {
+                setDoc(doc(db, 'products', item.id), item).catch(() => {});
+              });
+              setProducts(DEFAULT_PRODUCTS);
+              setInventory(DEFAULT_PRODUCTS as unknown as InventoryItem[]);
+              setIsCloudSynced(true);
+              setSyncStatus('connected');
+              setLastSyncedAt(new Date().toLocaleTimeString());
+            }
+          },
+          (err) => {
+            console.warn('Firestore products sync listener warning:', err?.message);
+            setSyncStatus('offline');
+          }
+        );
+        return unsub;
+      } catch (e) {
+        setSyncStatus('offline');
+        return () => {};
+      }
+    };
+
+    const unsubProd = syncProducts();
     const unsubCust = syncCollection('customers', setCustomers, initialCustomers);
     const unsubProj = syncCollection('projects', setProjects, initialProjects);
     const unsubInv = syncCollection('invoices', setInvoices, initialInvoices);
     const unsubQuot = syncCollection('quotations', setQuotations, initialQuotations);
-    const unsubStock = syncCollection('inventory', setInventory, initialInventory);
     const unsubLogs = syncCollection('stockLogs', setStockLogs, initialStockLogs);
     const unsubPay = syncCollection('payments', setPayments, initialPayments);
     const unsubExp = syncCollection('expenses', setExpenses, initialExpenses);
     const unsubEmp = syncCollection('employees', setEmployees, initialEmployees);
 
     return () => {
+      unsubProd();
       unsubCust();
       unsubProj();
       unsubInv();
       unsubQuot();
-      unsubStock();
       unsubLogs();
       unsubPay();
       unsubExp();
@@ -597,70 +725,274 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return createdInvoice;
   };
 
-  // INVENTORY & STOCK LOG HANDLERS
+  // PRODUCT MASTER & INVENTORY HANDLERS (REAL-TIME FIRESTORE SYNC)
+  const addProduct = async (
+    data: Omit<Product, 'id' | 'createdAt' | 'updatedAt'>
+  ): Promise<Product> => {
+    const newId =
+      data.productId ||
+      `PROD-${(data.make || 'GEN').toUpperCase().replace(/[^A-Z0-9]/g, '')}-${Date.now().toString().slice(-6)}`;
+    
+    const purchasePrice = Number(data.purchasePrice ?? data.unitPrice ?? 0);
+    const margin = Number(data.margin ?? 10);
+    const autoCalc = data.autoCalculateSalePrice !== false;
+    const salePrice = autoCalc
+      ? calculateSalePrice(purchasePrice, margin)
+      : Number(data.salePrice ?? data.sellingPrice ?? purchasePrice);
+
+    const now = new Date().toISOString();
+    const newProduct: Product = {
+      ...data,
+      id: newId,
+      productId: newId,
+      productName: data.productName || data.name || 'Unnamed Product',
+      name: data.productName || data.name || 'Unnamed Product',
+      make: data.make || data.brand || 'UBSW',
+      brand: data.make || data.brand || 'UBSW',
+      category: data.category || 'Installation',
+      purchasePrice,
+      unitPrice: purchasePrice,
+      margin,
+      salePrice,
+      sellingPrice: salePrice,
+      stock: Number(data.stock ?? data.currentStock ?? 0),
+      currentStock: Number(data.stock ?? data.currentStock ?? 0),
+      minStockAlert: Number(data.minStockAlert ?? 5),
+      unit: data.unit || 'Nos',
+      status: data.status || 'Active',
+      autoCalculateSalePrice: autoCalc,
+      isDefaultProduct: data.isDefaultProduct ?? false,
+      specifications: data.specifications || '',
+      supplier: data.supplier || data.make || 'UBSW',
+      location: data.location || 'Warehouse Main',
+      barcode: data.barcode || `890${Date.now().toString().slice(-9)}`,
+      createdAt: now,
+      updatedAt: now,
+      lastUpdated: now.split('T')[0],
+    };
+
+    setProducts((prev) => [newProduct, ...prev.filter((p) => p.id !== newId)]);
+    setInventory((prev) => [newProduct as unknown as InventoryItem, ...prev.filter((p) => p.id !== newId)]);
+
+    try {
+      await setDoc(doc(db, 'products', newId), newProduct);
+      logAction('Inventory', 'Product Added', `Added product ${newProduct.productName} (${newProduct.id})`);
+    } catch (err) {
+      console.warn('Firestore setDoc product error:', err);
+    }
+    return newProduct;
+  };
+
+  const updateProduct = async (id: string, updates: Partial<Product>): Promise<void> => {
+    let targetProduct: Product | undefined;
+
+    setProducts((prev) => {
+      const next = prev.map((item) => {
+        if (item.id === id) {
+          const purchasePrice =
+            updates.purchasePrice !== undefined
+              ? Number(updates.purchasePrice)
+              : updates.unitPrice !== undefined
+              ? Number(updates.unitPrice)
+              : item.purchasePrice;
+          
+          const margin = updates.margin !== undefined ? Number(updates.margin) : item.margin;
+          const autoCalc =
+            updates.autoCalculateSalePrice !== undefined
+              ? updates.autoCalculateSalePrice
+              : item.autoCalculateSalePrice !== false;
+
+          let salePrice = item.salePrice;
+          if (autoCalc) {
+            salePrice = calculateSalePrice(purchasePrice, margin);
+          } else if (updates.salePrice !== undefined) {
+            salePrice = Number(updates.salePrice);
+          } else if (updates.sellingPrice !== undefined) {
+            salePrice = Number(updates.sellingPrice);
+          }
+
+          const now = new Date().toISOString();
+          const updated: Product = {
+            ...item,
+            ...updates,
+            id,
+            productName: updates.productName || updates.name || item.productName,
+            name: updates.productName || updates.name || item.productName,
+            make: updates.make || updates.brand || item.make,
+            brand: updates.make || updates.brand || item.make,
+            category: updates.category || item.category,
+            purchasePrice,
+            unitPrice: purchasePrice,
+            margin,
+            salePrice,
+            sellingPrice: salePrice,
+            stock:
+              updates.stock !== undefined
+                ? Number(updates.stock)
+                : updates.currentStock !== undefined
+                ? Number(updates.currentStock)
+                : item.stock,
+            currentStock:
+              updates.stock !== undefined
+                ? Number(updates.stock)
+                : updates.currentStock !== undefined
+                ? Number(updates.currentStock)
+                : item.stock,
+            autoCalculateSalePrice: autoCalc,
+            updatedAt: now,
+            lastUpdated: now.split('T')[0],
+          };
+          targetProduct = updated;
+          return updated;
+        }
+        return item;
+      });
+      return next;
+    });
+
+    if (targetProduct) {
+      const t = targetProduct as Product;
+      setInventory((prev) => prev.map((p) => (p.id === id ? (t as unknown as InventoryItem) : p)));
+      try {
+        await setDoc(doc(db, 'products', id), t);
+        logAction('Inventory', 'Product Updated', `Updated product ${t.productName} (${id})`);
+      } catch (err) {
+        console.warn('Firestore update product error:', err);
+      }
+    }
+  };
+
+  const deleteProduct = async (id: string): Promise<void> => {
+    const toDelete = products.find((p) => p.id === id);
+    setProducts((prev) => prev.filter((i) => i.id !== id));
+    setInventory((prev) => prev.filter((i) => i.id !== id));
+    try {
+      await deleteDoc(doc(db, 'products', id));
+      logAction('Inventory', 'Product Deleted', `Deleted product ${toDelete?.productName || id}`);
+    } catch (err) {
+      console.warn('Firestore delete product error:', err);
+    }
+  };
+
+  const duplicateProduct = async (id: string): Promise<Product> => {
+    const original = products.find((p) => p.id === id);
+    if (!original) throw new Error('Product not found');
+
+    const newId = `PROD-${(original.make || 'UBSW').toUpperCase()}-${Date.now().toString().slice(-6)}`;
+    const duplicated: Product = {
+      ...original,
+      id: newId,
+      productId: newId,
+      productName: `${original.productName} (Copy)`,
+      name: `${original.productName} (Copy)`,
+      isDefaultProduct: false,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      lastUpdated: new Date().toISOString().split('T')[0],
+    };
+
+    setProducts((prev) => [duplicated, ...prev]);
+    setInventory((prev) => [duplicated as unknown as InventoryItem, ...prev]);
+
+    try {
+      await setDoc(doc(db, 'products', newId), duplicated);
+      logAction('Inventory', 'Product Duplicated', `Duplicated product ${original.productName} -> ${duplicated.productName}`);
+    } catch (err) {
+      console.warn('Firestore duplicate product error:', err);
+    }
+    return duplicated;
+  };
+
+  const toggleProductStatus = async (id: string): Promise<void> => {
+    const item = products.find((p) => p.id === id);
+    if (!item) return;
+    const nextStatus = item.status === 'Active' ? 'Inactive' : 'Active';
+    await updateProduct(id, { status: nextStatus });
+  };
+
+  const adjustProductStock = async (
+    id: string,
+    quantity: number,
+    type: 'Stock In' | 'Stock Out',
+    refNo: string = `ADJ-${Date.now().toString().slice(-6)}`,
+    notes: string = 'Stock adjustment'
+  ): Promise<void> => {
+    const item = products.find((p) => p.id === id);
+    if (!item) return;
+
+    const delta = type === 'Stock In' ? quantity : -quantity;
+    const nextStock = Math.max(0, item.stock + delta);
+
+    // Record Stock Log
+    const newLog: StockLog = {
+      id: `SL-${Date.now()}`,
+      itemId: id,
+      itemName: item.productName,
+      type,
+      quantity,
+      refNo,
+      notes,
+      date: new Date().toISOString().split('T')[0],
+    };
+
+    setStockLogs((prev) => [newLog, ...prev]);
+    setDoc(doc(db, 'stockLogs', newLog.id), newLog).catch(() => {});
+
+    await updateProduct(id, { stock: nextStock });
+    logAction('Inventory', type, `${type}: ${quantity} ${item.unit} of ${item.productName} (${refNo})`);
+  };
+
+  const reseedDefaultProducts = async (force: boolean = false): Promise<void> => {
+    for (const item of DEFAULT_PRODUCTS) {
+      const exists = products.some((p) => p.id === item.id);
+      if (!exists || force) {
+        await setDoc(doc(db, 'products', item.id), item).catch(() => {});
+      }
+    }
+    logAction('Inventory', 'Catalog Seeded', 'Default product catalog checked and synchronized');
+  };
+
+  // Backwards compatibility inventory handlers
   const addInventoryItem = (data: Omit<InventoryItem, 'id' | 'lastUpdated'>): InventoryItem => {
-    const newId = `INV-${String(inventory.length + 1).padStart(2, '0')}`;
+    const newId = `INV-${String(products.length + 1).padStart(2, '0')}`;
     const newItem: InventoryItem = {
       ...data,
       id: newId,
+      productName: data.name,
+      make: data.brand || 'UBSW',
+      purchasePrice: data.unitPrice,
+      margin: 10,
+      salePrice: data.sellingPrice || calculateSalePrice(data.unitPrice, 10),
+      stock: data.currentStock,
+      status: 'Active',
       lastUpdated: new Date().toISOString().split('T')[0],
     };
-    setInventory((prev) => [newItem, ...prev]);
-    setDoc(doc(db, 'inventory', newId), newItem).catch(() => {});
-    logAction('Inventory', 'Item Added', `Added inventory item ${data.name}`);
+    addProduct(newItem);
     return newItem;
   };
 
   const updateInventoryItem = (id: string, data: Partial<InventoryItem>) => {
-    setInventory((prev) => {
-      const next = prev.map((item) =>
-        item.id === id
-          ? { ...item, ...data, lastUpdated: new Date().toISOString().split('T')[0] }
-          : item
-      );
-      const target = next.find((i) => i.id === id);
-      if (target) setDoc(doc(db, 'inventory', id), target).catch(() => {});
-      return next;
+    updateProduct(id, {
+      ...data,
+      productName: data.name,
+      make: data.brand,
+      purchasePrice: data.unitPrice,
+      salePrice: data.sellingPrice,
+      stock: data.currentStock,
     });
-    logAction('Inventory', 'Item Updated', `Updated inventory item ${id}`);
   };
 
   const deleteInventoryItem = (id: string) => {
-    setInventory((prev) => prev.filter((i) => i.id !== id));
-    deleteDoc(doc(db, 'inventory', id)).catch(() => {});
-    logAction('Inventory', 'Item Deleted', `Deleted inventory item ${id}`);
+    deleteProduct(id);
   };
 
   const recordStockLog = (logData: Omit<StockLog, 'id' | 'date'>) => {
-    const newLog: StockLog = {
-      ...logData,
-      id: `SL-${Date.now()}`,
-      date: new Date().toISOString().split('T')[0],
-    };
-    setStockLogs((prev) => [newLog, ...prev]);
-    setDoc(doc(db, 'stockLogs', newLog.id), newLog).catch(() => {});
-
-    setInventory((prev) =>
-      prev.map((item) => {
-        if (item.id === logData.itemId) {
-          const delta = logData.type === 'Stock In' ? logData.quantity : -logData.quantity;
-          const nextStock = Math.max(0, item.currentStock + delta);
-          const updated = {
-            ...item,
-            currentStock: nextStock,
-            lastUpdated: new Date().toISOString().split('T')[0],
-          };
-          setDoc(doc(db, 'inventory', item.id), updated).catch(() => {});
-          return updated;
-        }
-        return item;
-      })
-    );
-
-    logAction(
-      'Inventory',
+    adjustProductStock(
+      logData.itemId,
+      logData.quantity,
       logData.type,
-      `${logData.type}: ${logData.quantity} of ${logData.itemName} (${logData.refNo})`
+      logData.refNo,
+      logData.notes
     );
   };
 
@@ -877,6 +1209,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         authModalOpen,
         setAuthModalOpen,
         isCloudSynced,
+        syncStatus,
+        lastSyncedAt,
         isDarkMode,
         toggleDarkMode,
         themeAccent,
@@ -900,6 +1234,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         updateQuotation,
         deleteQuotation,
         convertQuotationToInvoice,
+        products,
+        addProduct,
+        updateProduct,
+        deleteProduct,
+        duplicateProduct,
+        toggleProductStatus,
+        adjustProductStock,
+        reseedDefaultProducts,
         inventory,
         addInventoryItem,
         updateInventoryItem,

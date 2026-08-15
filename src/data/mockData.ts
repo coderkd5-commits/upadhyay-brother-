@@ -3,6 +3,7 @@ import {
   Project,
   Invoice,
   Quotation,
+  Product,
   InventoryItem,
   Payment,
   Expense,
@@ -12,6 +13,7 @@ import {
   AppNotification,
   StockLog,
 } from '../types';
+import { DEFAULT_PRODUCTS } from './defaultProducts';
 
 export const COMPANY_LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" width="500" height="500">
   <circle cx="250" cy="250" r="235" fill="#fdfbf7" stroke="#e11d48" stroke-width="18"/>
@@ -106,7 +108,8 @@ export const initialInvoices: Invoice[] = [];
 
 export const initialQuotations: Quotation[] = [];
 
-export const initialInventory: InventoryItem[] = [];
+export const initialProducts: Product[] = DEFAULT_PRODUCTS;
+export const initialInventory: InventoryItem[] = DEFAULT_PRODUCTS as unknown as InventoryItem[];
 
 export const initialStockLogs: StockLog[] = [];
 
